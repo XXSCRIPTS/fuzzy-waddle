@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARKZ | OMNI V5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;600;800&display=swap');
+        
+        :root { --red: #ff0000; --bg: #050505; --panel: #0a0a0a; --border: #1a1a1a; }
+        
+        body { 
+            background: var(--bg); 
+            color: #fff; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            overflow: hidden; 
+            height: 100vh;
+        }
+
+        /* --- GLOBAL SCROLL FIX --- */
+        .scroller { 
+            overflow-y: auto; 
+            scrollbar-width: thin; 
+            scrollbar-color: var(--red) transparent;
+            padding-bottom: 300px; 
+        }
+        .scroller::-webkit-scrollbar { width: 4px; }
+        .scroller::-webkit-scrollbar-thumb { background: var(--red); border-radius: 10px; }
+
+        .glass { background: rgba(15, 15, 15, 0.8); backdrop-filter: blur(40px); border: 1px solid var(--border); }
+        .red-glow { box-shadow: 0 0 30px rgba(255, 0, 0, 0.15); }
+        
+        /* --- AI SIDE DRAWER --- */
+        #ai-drawer {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 400px;
+            height: 100%;
+            background: #080808;
+            border-left: 1px solid var(--border);
+            transition: 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            z-index: 100;
+        }
+        #ai-drawer.open { right: 0; box-shadow: -20px 0 50px rgba(0,0,0,0.8); }
+
+        .tab-btn.active { border-left: 3px solid var(--red); background: linear-gradient(90deg, rgba(255,0,0,0.05) 0%, transparent 100%); color: #fff; }
+        .page { display: none; height: 100%; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        input, textarea, select { background: #0f0f0f !important; border: 1px solid #1a1a1a !important; color: #fff !important; outline: none; }
+        input:focus { border-color: var(--red) !important; }
+    </style>
+</head>
+<body class="flex">
+
+    <aside class="w-72 bg-black border-r border-zinc-900 flex flex-col p-6 z-50">
+        <div class="flex items-center gap-3 mb-12">
+            <div class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center font-black italic text-xl shadow-[0_0_20px_rgba(255,0,0,0.4)]">D</div>
+            <h1 class="text-xl font-black italic tracking-tighter">DARKZ<span class="text-red-600">IDE</span></h1>
+        </div>
+
+        <nav class="space-y-2 flex-1">
+            <button onclick="nav('dash')" id="n-dash" class="tab-btn active w-full flex items-center gap-4 p-4 rounded-xl text-zinc-500 hover:text-white transition">
+                <i class="fas fa-th-large"></i> Dashboard
+            </button>
+            <button onclick="nav('builder')" id="n-builder" class="tab-btn w-full flex items-center gap-4 p-4 rounded-xl text-zinc-500 hover:text-white transition">
+                <i class="fas fa-layer-group"></i> UI Builder
+            </button>
+            <button onclick="nav('editor')" id="n-editor" class="tab-btn w-full flex items-center gap-4 p-4 rounded-xl text-zinc-500 hover:text-white transition">
+                <i class="fas fa-code"></i> IDE Editor
+            </button>
+        </nav>
+
+        <button onclick="toggleAI()" class="p-4 rounded-2xl glass border-zinc-800 flex items-center justify-between hover:border-red-600 transition group">
+            <span class="text-xs font-black uppercase text-zinc-500 group-hover:text-red-600">AI Architect</span>
+            <i class="fas fa-robot text-red-600"></i>
+        </button>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        <header class="h-20 flex items-center justify-between px-10 border-b border-zinc-900 bg-black/50 backdrop-blur-md">
+            <h2 id="header-title" class="text-[10px] font-black text-zinc-500 tracking-[0.3em] uppercase">SYSTEM / DASHBOARD</h2>
+            <div class="flex gap-4">
+                <button onclick="exportLua()" class="bg-red-600 hover:bg-red-700 text-white px-8 py-2 rounded-full text-xs font-black transition transform active:scale-95">COMPILE SOURCE</button>
+            </div>
+        </header>
+
+        <div id="p-dash" class="page active scroller p-10">
+            <div class="grid grid-cols-3 gap-6 mb-12">
+                <div class="glass p-8 rounded-3xl"><p class="text-[10px] font-bold text-zinc-500 uppercase mb-2">Build Engine</p><h3 class="text-3xl font-black">WindUI <span class="text-red-600">v2</span></h3></div>
+                <div class="glass p-8 rounded-3xl"><p class="text-[10px] font-bold text-zinc-500 uppercase mb-2">Project Name</p><h3 id="dash-ui-name" class="text-3xl font-black truncate">Darkz Hub</h3></div>
+                <div class="glass p-8 rounded-3xl"><p class="text-[10px] font-bold text-zinc-500 uppercase mb-2">Saved Scripts</p><h3 id="dash-count" class="text-3xl font-black text-red-600">0</h3></div>
+            </div>
+            <h3 class="text-xl font-black mb-6 italic text-zinc-400">Vaulted Projects</h3>
+            <div id="dash-grid" class="grid grid-cols-2 gap-4"></div>
+        </div>
+
+        <div id="p-builder" class="page scroller p-10">
+            <div class="grid grid-cols-12 gap-10 h-full">
+                <div class="col-span-4 space-y-6">
+                    <div class="glass p-6 rounded-3xl">
+                        <label class="text-[10px] font-black text-red-600 uppercase mb-4 block">Window Config</label>
+                        <input type="text" id="ui-title" oninput="sync()" placeholder="Window Name" value="Darkz Hub" class="w-full p-4 mb-3 rounded-xl">
+                        <input type="text" id="ui-auth" placeholder="Author" class="w-full p-4 rounded-xl">
+                    </div>
+                    <div class="glass p-6 rounded-3xl flex flex-col gap-2">
+                        <button onclick="add('Tab')" class="p-4 bg-zinc-900 rounded-xl hover:bg-red-600 transition flex justify-between font-bold text-xs uppercase">New Tab <i class="fas fa-folder-plus"></i></button>
+                        <button onclick="add('Tag')" class="p-4 bg-zinc-900 rounded-xl hover:bg-red-600 transition flex justify-between font-bold text-xs uppercase">FPS/Ping Tags <i class="fas fa-microchip"></i></button>
+                        <button onclick="add('Button')" class="p-4 bg-zinc-900 rounded-xl hover:bg-red-600 transition flex justify-between font-bold text-xs uppercase">Button <i class="fas fa-bolt"></i></button>
+                        <button onclick="add('Slider')" class="p-4 bg-zinc-900 rounded-xl hover:bg-red-600 transition flex justify-between font-bold text-xs uppercase">Slider <i class="fas fa-sliders-h"></i></button>
+                        <button onclick="add('Dropdown')" class="p-4 bg-zinc-900 rounded-xl hover:bg-red-600 transition flex justify-between font-bold text-xs uppercase">Dropdown <i class="fas fa-list"></i></button>
+                    </div>
+                </div>
+                <div id="canvas" class="col-span-8 space-y-4">
+                    </div>
+            </div>
+        </div>
+
+        <div id="p-editor" class="page p-10">
+            <div class="h-full glass rounded-3xl overflow-hidden flex flex-col border-zinc-800">
+                <div class="p-4 bg-zinc-950 flex justify-between items-center px-8 border-b border-zinc-900">
+                    <span class="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">Compiler_Output.lua</span>
+                    <button onclick="copy('editor-txt')" class="text-xs font-black text-red-600 hover:text-white transition">COPY RAW</button>
+                </div>
+                <textarea id="editor-txt" class="flex-1 p-10 font-mono text-sm bg-black text-green-500 outline-none resize-none scroller" spellcheck="false"></textarea>
+            </div>
+        </div>
+    </main>
+
+    <div id="ai-drawer" class="flex flex-col">
+        <div class="p-8 border-b border-zinc-900 flex justify-between items-center">
+            <h3 class="font-black italic text-red-600">AI ARCHITECT</h3>
+            <button onclick="toggleAI()" class="text-zinc-500 hover:text-white"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="ai-chat" class="flex-1 p-6 scroller flex flex-col gap-4">
+            <div class="bg-zinc-900 p-4 rounded-2xl rounded-tl-none text-xs leading-relaxed text-zinc-300">
+                Ready to generate. Ask for <b>"Aimbot"</b>, <b>"ESP"</b>, or <b>"Universal Fly"</b>. Logic will be sent to the Editor.
+            </div>
+        </div>
+        <div class="p-6 border-t border-zinc-900 bg-black">
+            <div class="flex gap-2">
+                <input type="text" id="ai-in" placeholder="Command..." class="flex-1 p-4 rounded-xl text-xs">
+                <button onclick="aiGo()" class="bg-red-600 px-6 rounded-xl font-black text-xs hover:scale-105 transition">RUN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exp-modal" class="fixed inset-0 bg-black/90 z-[200] hidden flex items-center justify-center p-20">
+        <div class="w-full max-w-5xl h-full glass border-red-600/30 flex flex-col p-12">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-4xl font-black italic">FINAL<span class="text-red-600">SOURCE</span></h2>
+                <div class="flex gap-4">
+                    <button onclick="copy('final-raw')" class="bg-white text-black px-8 py-3 rounded-full font-black text-xs uppercase hover:bg-red-600 hover:text-white transition">Copy Code</button>
+                    <button onclick="saveProj()" class="bg-zinc-900 text-white px-8 py-3 rounded-full font-black text-xs uppercase hover:bg-zinc-800 transition">Save To Dash</button>
+                    <button onclick="closeModal()" class="text-red-600 font-bold ml-6">EXIT</button>
+                </div>
+            </div>
+            <textarea id="final-raw" readonly class="flex-1 bg-black p-10 font-mono text-xs text-zinc-400 rounded-3xl outline-none resize-none scroller"></textarea>
+        </div>
+    </div>
+
+    <script>
+        let els = []; let saved = JSON.parse(localStorage.getItem('darkz_v5') || '[]');
+        
+        function nav(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('p-'+id).classList.add('active');
+            document.getElementById('n-'+id).classList.add('active');
+            document.getElementById('header-title').innerText = 'SYSTEM / ' + id.toUpperCase();
+            if(id === 'dash') renderDash();
+        }
+
+        function toggleAI() { document.getElementById('ai-drawer').classList.toggle('open'); }
+
+        function sync() {
+            const v = document.getElementById('ui-title').value;
+            document.getElementById('dash-ui-name').innerText = v;
+        }
+
+        function add(type) {
+            const id = Date.now();
+            let vn = `Local_${type}_${els.length}`;
+            els.push({ id, type, vn, title: `New ${type}`, code: "-- logic here", min: 0, max: 100, def: 50, opts: '{"Op 1", "Op 2"}' });
+            renderBuilder();
+        }
+
+        function renderBuilder() {
+            const c = document.getElementById('canvas'); c.innerHTML = '';
+            els.forEach(el => {
+                const node = document.createElement('div');
+                node.className = "glass p-8 rounded-3xl relative";
+                node.innerHTML = `
+                    <div class="flex justify-between items-center mb-6"><span class="text-[10px] font-black text-red-600 uppercase tracking-widest">${el.type}</span><button onclick="rem(${el.id})" class="text-zinc-800 hover:text-red-600"><i class="fas fa-trash"></i></button></div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <input type="text" onchange="upd(${el.id},'vn',this.value)" value="${el.vn}" class="w-full p-3 font-mono text-xs" placeholder="Variable Name">
+                            <input type="text" onchange="upd(${el.id},'title',this.value)" value="${el.title}" class="w-full p-3 font-bold" placeholder="Title">
+                        </div>
+                        <textarea onchange="upd(${el.id},'code',this.value)" class="w-full h-32 p-4 font-mono text-xs text-red-500/80" placeholder="Callback Script">${el.code}</textarea>
+                    </div>
+                `;
+                c.appendChild(node);
+            });
+        }
+
+        function upd(id,k,v){ const e = els.find(x=>x.id==id); if(e) e[k]=v; }
+        function rem(id){ els = els.filter(x=>x.id!=id); renderBuilder(); }
+
+        function aiGo() {
+            const i = document.getElementById('ai-in').value.toLowerCase();
+            const box = document.getElementById('ai-chat');
+            box.innerHTML += `<div class="bg-red-600 p-4 rounded-2xl rounded-tr-none text-xs font-bold ml-auto max-w-[80%]">${i}</div>`;
+            document.getElementById('ai-in').value = '';
+
+            let code = `-- AI GENERATED: ${i.toUpperCase()}\n`;
+            if(i.includes('aimbot')) code += `local p = game.Players.LocalPlayer; local m = p:GetMouse(); -- Aimbot Math...`;
+            else code += `-- Custom template logic for ${i}`;
+
+            setTimeout(() => {
+                box.innerHTML += `<div class="bg-zinc-900 p-4 rounded-2xl rounded-tl-none text-xs text-zinc-300">Architecture complete. Check **IDE Editor** tab.</div>`;
+                document.getElementById('editor-txt').value = code;
+                box.scrollTop = box.scrollHeight;
+            }, 800);
+        }
+
+        function exportLua() {
+            const t = document.getElementById('ui-title').value;
+            const a = document.getElementById('ui-auth').value;
+            let res = `local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()\nlocal Window = WindUI:CreateWindow({ Title = "${t}", Author = "${a}" })\n\n`;
+            
+            if(els.some(e=>e.type=='Tag')) {
+                res += `local FPS = Window:Tag({Title="FPS: 0", Color=Color3.fromRGB(0,255,100)})\ngame:GetService("RunService").RenderStepped:Connect(function() FPS:SetTitle("FPS: "..math.floor(1/wait())) end)\n\n`;
+            }
+
+            let curTab = null;
+            els.forEach(el => {
+                if(el.type === 'Tab') { res += `local ${el.vn} = Window:Tab({Title="${el.title}"})\n`; curTab = el.vn; }
+                else if(curTab && el.type !== 'Tag') { res += `local ${el.vn} = ${curTab}:${el.type}({Title="${el.title}", Callback = function(v) ${el.code} end})\n`; }
+            });
+
+            document.getElementById('final-raw').value = res;
+            document.getElementById('exp-modal').classList.remove('hidden');
+        }
+
+        function saveProj() {
+            const name = document.getElementById('ui-title').value;
+            const code = document.getElementById('final-raw').value;
+            saved.push({ name, code, date: new Date().toLocaleDateString() });
+            localStorage.setItem('darkz_v5', JSON.stringify(saved));
+            closeModal();
+            renderDash();
+        }
+
+        function renderDash() {
+            const g = document.getElementById('dash-grid');
+            document.getElementById('dash-count').innerText = saved.length;
+            g.innerHTML = '';
+            saved.forEach(s => {
+                const d = document.createElement('div');
+                d.className = "glass p-6 rounded-2xl cursor-pointer hover:border-red-600 transition flex justify-between items-center";
+                d.innerHTML = `<div><h4 class="font-black italic uppercase">${s.name}</h4><p class="text-[9px] text-zinc-500">${s.date}</p></div><i class="fas fa-chevron-right text-zinc-800"></i>`;
+                d.onclick = () => { document.getElementById('editor-txt').value = s.code; nav('editor'); };
+                g.appendChild(d);
+            });
+        }
+
+        function copy(id) { navigator.clipboard.writeText(document.getElementById(id).value); alert("Data Copied."); }
+        function closeModal() { document.getElementById('exp-modal').classList.add('hidden'); }
+        
+        renderDash();
+    </script>
+</body>
+  </html>
